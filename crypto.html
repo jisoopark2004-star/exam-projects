@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>История криптографии</title>
+<meta name="claude:search" content="Интерактивное учебное приложение по истории криптографии: хронология, работающие демонстрации шифров Цезаря, Виженера, Энигмы, AES, RSA, Диффи — Хеллмана и тест.">
+<style>
+/* layout: одна колонка, вкладки; лента времени с раскрывающимися эпохами */
+:root{--bg:#eef1ee;--card:#fff;--fg:#17231f;--mut:#56685f;--line:#cbd6cf;--acc:#0f6b57;--on:#fff;--code:#e4ece7;--bad:#a4332a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1513;--card:#17211d;--fg:#e4eee8;--mut:#93a89d;--line:#2b3b34;--acc:#52c7a6;--on:#062019;--code:#1f2d27;--bad:#ff8c80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--card:#17211d;--fg:#e4eee8;--mut:#93a89d;--line:#2b3b34;--acc:#52c7a6;--on:#062019;--code:#1f2d27;--bad:#ff8c80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,sans-serif;padding:16px;max-width:720px;margin-inline:auto}
+h1{font-size:1.6rem;line-height:1.2;margin:4px 0}h2{font-size:1.2rem;margin:20px 0 8px}h3{font-size:1.05rem;margin:0 0 6px}
+.mut{color:var(--mut);font-size:.9rem}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 12px}
+input,textarea,select{width:100%;margin:4px 0 8px;font-size:16px}
+button{cursor:pointer}button.on,button.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;min-width:0}
+.tl{border-left:2px solid var(--acc);padding-left:14px;margin-left:4px}
+details summary{cursor:pointer;font-weight:600}details .yr{display:block;color:var(--acc);font:600 .85rem ui-monospace,monospace}
+.out{background:var(--code);border-radius:8px;padding:10px;font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.bar{display:grid;grid-template-columns:20px 1fr 48px;gap:6px;font-size:.85rem;align-items:center}.bar i{height:10px;background:var(--acc);border-radius:3px}
+.ok{border-color:var(--acc);border-width:2px}.no{border-color:var(--bad);border-width:2px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}
+:root{color-scheme:light dark}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<h1>История развития криптографии</h1>
+<div class="mut">Мини-проект по дисциплине «Криптографическая защита информации»<br>Хасанова Д. Ю., Мамашаева А. · ИС / ВТиПО 23-2р · 2026</div>
+<nav id="nav"></nav>
+<main id="v"></main>
+
+<script>
+const $=id=>document.getElementById(id);
+const RU='АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', EN='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function shift(t,f){let i=0;return [...t.toUpperCase()].map(c=>{const A=RU.includes(c)?RU:EN.includes(c)?EN:null;if(!A)return c;const n=A.length;return A[((f(A.indexOf(c),i++,A)%n)+n)%n]}).join('')}
+const caesar=(t,k)=>shift(t,p=>p+k);
+const atbash=t=>shift(t,(p,i,A)=>A.length-1-p);
+function vig(t,key,d){const k=[...key.toUpperCase()].filter(c=>RU.includes(c)||EN.includes(c));if(!k.length)return 'Введите ключ из букв';return shift(t,(p,i,A)=>{const c=k[i%k.length],s=A.indexOf(c);return p+d*(s<0?0:s)})}
+function scytale(t,n,d){const s=[...t];n=Math.max(2,Math.min(n||2,s.length||2));const L=s.length,idx=[];for(let c=0;c<n;c++)for(let i=c;i<L;i+=n)idx.push(i);if(!d)return idx.map(i=>s[i]).join('');const r=[];idx.forEach((i,j)=>r[i]=s[j]);return r.join('')}
+function polybius(t){const A='АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЫЬЭЮЯ';return [...t.toUpperCase().replace(/Ё/g,'Е').replace(/Й/g,'И').replace(/Ъ/g,'Ь')].map(c=>{const i=A.indexOf(c);return i<0?c:`${Math.floor(i/6)+1}${i%6+1}`}).join(' ')}
+// Энигма M3: роторы I-II-III, рефлектор B, кольца AAA
+const ROT=['EKMFLGDQVZNTOWYHXUSPAIBRCJ','AJDKSIRUXBLHWTMCQGZNPYFVOE','BDFHJLCPRTXVZNYEIWGAKMUSQO'],REF='YRUHQSLDPXNGOKMIEBFZCWVJAT';
+function enigma(t,start){const p=[...(start.toUpperCase().replace(/[^A-Z]/g,'')+'AAA').slice(0,3)].map(c=>EN.indexOf(c));let out='';for(const ch of t.toUpperCase()){let x=EN.indexOf(ch);if(x<0){continue}
+ if(p[1]===4){p[0]=(p[0]+1)%26;p[1]=(p[1]+1)%26}else if(p[2]===21){p[1]=(p[1]+1)%26}p[2]=(p[2]+1)%26;
+ for(let r=2;r>=0;r--)x=(EN.indexOf(ROT[r][(x+p[r])%26])-p[r]+26)%26;x=EN.indexOf(REF[x]);
+ for(let r=0;r<3;r++)x=(ROT[r].indexOf(EN[(x+p[r])%26])-p[r]+26)%26;out+=EN[x]}return out}
+const modpow=(b,e,m)=>{b=BigInt(b)%BigInt(m);e=BigInt(e);m=BigInt(m);let r=1n;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+
+const TL=[
+['Древний мир','V в. до н. э.','Скитала (Спарта)','Ленту наматывали на жезл и писали вдоль него. Шифр перестановки: буквы те же, порядок другой. Ключ — диаметр жезла.'],
+['Древний мир','II в. до н. э.','Квадрат Полибия','Каждая буква заменяется парой чисел: строка и столбец таблицы. Позволял передавать сообщения факелами.'],
+['Древний мир','I в. до н. э.','Шифр Цезаря','Каждая буква сдвигается по алфавиту на фиксированное число позиций. Ключей мало, поэтому легко взламывается перебором.'],
+['Средние века','IX в.','Частотный анализ (аль-Кинди)','Буквы языка встречаются с разной частотой. Это позволяет взломать шифры простой замены без ключа.'],
+['Возрождение','около 1467','Диск Альберти','Два вращающихся диска и смена алфавита по ходу текста — начало многоалфавитного шифрования.'],
+['Возрождение','1553–1586','Шифр Виженера','Сдвиг зависит от букв ключевого слова. Идею описал Белазо (1553), имя закрепилось за Виженером. Взлом опубликовал Касиски в 1863 г.'],
+['XIX век','1854','Шифр Плейфера','Изобретён Ч. Уитстоном: шифруются пары букв по квадрату 5×5.'],
+['XIX век','1883','Принцип Керкгоффса','Стойкость системы должна зависеть от секретности ключа, а не алгоритма.'],
+['XX век: машины','1917','Шифр Вернама','Сложение текста с ключом по XOR. Если ключ случайный, равен длине текста и используется один раз, шифр абсолютно стоек.'],
+['XX век: машины','1918–1945','Энигма','Роторная машина А. Шербиуса. Взлом начали польские математики в 1932 г., продолжили А. Тьюринг и специалисты Блетчли-парка.'],
+['Компьютерная эра','1949','К. Шеннон','Теория связи в секретных системах: перемешивание (confusion) и рассеивание (diffusion).'],
+['Компьютерная эра','1977','DES','Блочный шифр, стандарт США. Ключ 56 бит сегодня взламывается перебором.'],
+['Компьютерная эра','1976–1977','Диффи — Хеллман и RSA','Появление криптографии с открытым ключом: не нужно заранее передавать секрет.'],
+['Современность','2001','AES и SHA-256','AES (Rijndael): блок 128 бит, ключ 128/192/256 бит. SHA-256 проверяет целостность данных.'],
+['Будущее','2024','Постквантовые стандарты NIST','FIPS 203 (ML-KEM), 204 (ML-DSA), 205 (SLH-DSA) рассчитаны на защиту от квантовых компьютеров.']];
+
+function timeline(){let h='<p class="mut">Нажмите на событие, чтобы раскрыть описание.</p>',era='';for(const [e,y,n,d] of TL){if(e!==era){if(era)h+='</div>';h+=`<h2>${e}</h2><div class="tl">`;era=e}h+=`<details class="card"><summary><span class="yr">${y}</span>${n}</summary><p>${d}</p></details>`}return h+'</div>'}
+
+const D={
+'Скитала':{how:'Перестановка: текст пишется по кругу жезла, а читается вдоль ленты. Число витков в строке — ключ.',t:'ВСТРЕЧАЕМСЯНАРАССВЕТЕ',k:'4',kl:'Количество граней (ключ)',f:(t,k)=>scytale(t,+k,0),b:(t,k)=>scytale(t,+k,1)},
+'Полибий':{how:'Замена буквы координатами (строка, столбец) в квадрате 6×6.',t:'КРИПТОГРАФИЯ',f:t=>polybius(t)},
+'Цезарь':{how:'C = (P + k) mod n, где n — размер алфавита.',t:'ПРИВЕТ МИР',k:'3',kl:'Сдвиг (ключ)',f:(t,k)=>caesar(t,+k||0),b:(t,k)=>caesar(t,-(+k||0))},
+'Атбаш':{how:'Первая буква алфавита меняется на последнюю, вторая — на предпоследнюю. Ключа нет.',t:'ПРИВЕТ МИР',f:atbash,b:atbash},
+'Виженер':{how:'C = (P + Kᵢ) mod n. Одна и та же буква шифруется по-разному.',t:'КРИПТОГРАФИЯ',k:'КЛЮЧ',kl:'Ключевое слово',f:(t,k)=>vig(t,k,1),b:(t,k)=>vig(t,k,-1)},
+'Энигма':{how:'Упрощённая M3: роторы I, II, III и рефлектор B, без коммутационной панели. Только латиница. Шифрование и расшифрование — одна операция при той же стартовой позиции.',t:'HELLOWORLD',k:'AAA',kl:'Стартовая позиция роторов',f:enigma,b:enigma}};
+D['Вернам']={how:'Каждый байт текста складывается по XOR со случайным байтом ключа. Ключ той же длины, что и сообщение, и используется один раз. Чтобы расшифровать, нажмите «Результат → в поле», затем «Расшифровать» с тем же ключом.',t:'ПРИВЕТ',f:vernamEnc,b:vernamDec};
+let vkey=null;
+function vernamEnc(t){const d=new TextEncoder().encode(t);if(!d.length)return '';vkey=crypto.getRandomValues(new Uint8Array(d.length));return hex(d.map((x,i)=>x^vkey[i]))}
+function vernamDec(t){const h=t.trim();if(!vkey||h.length!==vkey.length*2||!/^[0-9a-f]+$/i.test(h))return 'Сначала зашифруйте текст и перенесите результат в поле';return new TextDecoder().decode(Uint8Array.from(h.match(/../g),(x,i)=>parseInt(x,16)^vkey[i]))}
+let cur='Цезарь';
+function demos(){const d=D[cur];return `<div class="row">${Object.keys(D).map(n=>`<button data-d="${n}" class="${n===cur?'on':''}">${n}</button>`).join('')}</div>
+<div class="card"><h3>${cur}</h3><p>${d.how}</p><label>Текст<textarea id="t" rows="2">${d.t}</textarea></label>${d.k?`<label>${d.kl}<input id="k" value="${d.k}"></label>`:''}<div class="row"><button class="go" id="enc">Зашифровать</button>${d.b?'<button id="dec">Расшифровать</button>':''}<button id="mv">Результат → в поле</button></div><div class="out" id="o">Здесь появится результат</div></div>`}
+
+function freq(t){const m={};let n=0;for(const c of t.toUpperCase())if(RU.includes(c)||EN.includes(c)){m[c]=(m[c]||0)+1;n++}return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([c,v])=>`<div class="bar"><b>${c}</b><div><i style="display:block;width:${v/n*100*4}%;max-width:100%"></i></div><span>${(v/n*100).toFixed(1)}%</span></div>`).join('')}
+function attack(){return `<div class="card"><h3>Взлом Цезаря перебором</h3><textarea id="bt" rows="2">ТУЛЕЗХ ПЛУ</textarea><button class="go" id="brute">Перебрать все сдвиги</button><div class="out" id="bo">—</div></div>
+<div class="card"><h3>Частотный анализ</h3><textarea id="ft" rows="4">Криптография изучает методы защиты информации от посторонних и проверки её подлинности</textarea><button class="go" id="fb">Посчитать частоты</button><div id="fo"></div></div>`}
+
+function modern(){return `<div class="card"><h3>AES-256-GCM (2001)</h3><p>Настоящее шифрование встроенной библиотекой Web Crypto. Ключ и вектор IV создаются случайно.</p><input id="at" value="Секретное сообщение"><button class="go" id="aes">Зашифровать и расшифровать</button><div class="out" id="ao">—</div></div>
+<div class="card"><h3>SHA-256: контроль целостности</h3><p>Изменение одного символа полностью меняет хеш.</p><input id="ht" value="Привет"><button class="go" id="sha">Вычислить хеш</button><div class="out" id="ho">—</div></div>
+<div class="card"><h3>RSA (1977) на малых числах</h3><p>p и q — простые. Число m должно быть меньше n = p·q.</p><label>p<input id="p" inputmode="numeric" value="61"></label><label>q<input id="q" inputmode="numeric" value="53"></label><label>Сообщение m<input id="m" inputmode="numeric" value="65"></label><button class="go" id="rsa">Показать шаги</button><div class="out" id="ro">—</div></div>
+<div class="card"><h3>Диффи — Хеллман (1976)</h3><p>p = 23, g = 5 открыты всем. a и b секретны.</p><label>Секрет Алисы a<input id="a" inputmode="numeric" value="6"></label><label>Секрет Боба b<input id="b" inputmode="numeric" value="15"></label><button class="go" id="dh">Получить общий ключ</button><div class="out" id="do">—</div><p class="mut">Без проверки подлинности сторон протокол уязвим к атаке «человек посередине».</p></div>`}
+
+const isP=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+function rsa(){const p=+$('p').value,q=+$('q').value,m=+$('m').value;if(!isP(p)||!isP(q)||p===q||p>10000||q>10000)return 'p и q должны быть разными простыми числами до 10000';const n=p*q,f=(p-1)*(q-1);if(!(Number.isInteger(m)&&m>=0&&m<n))return 'm должно быть целым числом от 0 до '+(n-1);let e=17;if(e>=f||gcd(e,f)!==1){e=3;while(e<f&&gcd(e,f)!==1)e+=2}if(e>=f)return 'Возьмите p и q побольше';let d=1n,[r0,r1,t0,t1]=[BigInt(f),BigInt(e),0n,1n];while(r1){const k=r0/r1;[r0,r1]=[r1,r0-k*r1];[t0,t1]=[t1,t0-k*t1]}d=(t0+BigInt(f))%BigInt(f);const c=modpow(m,e,n);return `n = p·q = ${n}\nφ(n) = (p−1)(q−1) = ${f}\ne = ${e} (открытая экспонента)\nd = e⁻¹ mod φ(n) = ${d}\n\nШифрование: c = m^e mod n = ${c}\nРасшифрование: c^d mod n = ${modpow(c,d,n)}`}
+
+const Q=[
+['Какой шифр является шифром перестановки?',['Цезаря','Скитала','Атбаш'],1,'Скитала меняет порядок букв, а не сами буквы.'],
+['Кто первым описал частотный анализ?',['Аль-Кинди','Альберти','Шеннон'],0,'IX век, трактат аль-Кинди.'],
+['Что говорит принцип Керкгоффса?',['Алгоритм должен быть секретным','Секретным должен быть только ключ','Ключ должен быть коротким'],1,'Стойкость не должна зависеть от тайны алгоритма.'],
+['Какой шифр абсолютно стоек при одноразовом случайном ключе?',['Виженера','AES','Вернама'],2,'Это одноразовый блокнот.'],
+['RSA относится к…',['симметричному шифрованию','асимметричному шифрованию','хешированию'],1,'Есть открытый и закрытый ключи.'],
+['Длина блока AES?',['64 бита','128 бит','256 бит'],1,'Блок всегда 128 бит; длина ключа бывает разной.'],
+['Какой стандарт является постквантовым?',['ML-KEM','DES','SHA-256'],0,'ML-KEM описан в FIPS 203.'],
+['Кто участвовал во взломе Энигмы?',['А. Тьюринг','Ч. Уитстон','Г. Вернам'],0,'А начали эту работу польские математики.']];
+let qi=0,score=0,done=false;
+function quiz(){if(qi>=Q.length)return `<div class="card"><h3>Результат: ${score} из ${Q.length}</h3><button class="go" id="again">Пройти заново</button></div>`;const [q,o]=Q[qi];return `<div class="card"><div class="mut">Вопрос ${qi+1} из ${Q.length}</div><h3>${q}</h3>${o.map((x,i)=>`<button class="opt" data-a="${i}">${x}</button>`).join('')}<div id="why"></div></div>`}
+
+const TABS={'Хронология':timeline,'Шифры':demos,'Взлом':attack,'Современные':modern,'Тест':quiz};let tab='Хронология';
+function draw(){$('nav').innerHTML=Object.keys(TABS).map(n=>`<button data-t="${n}" class="${n===tab?'on':''}">${n}</button>`).join('');$('v').innerHTML=TABS[tab]()}
+document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const x=b.dataset,id=b.id;
+ if(x.t){tab=x.t;draw()}else if(x.d){cur=x.d;draw()}
+ else if(id==='enc'||id==='dec')$('o').textContent=D[cur][id==='enc'?'f':'b']($('t').value,$('k')?.value)||'Введите текст';
+ else if(id==='mv'){const o=$('o').textContent;if(o!=='Здесь появится результат')$('t').value=o}
+ else if(id==='brute'){const t=$('bt').value,n=/[А-ЯЁ]/i.test(t)?33:26;$('bo').textContent=Array.from({length:n-1},(_,i)=>`${i+1}: ${caesar(t,-(i+1))}`).join('\n')}
+ else if(id==='fb')$('fo').innerHTML=freq($('ft').value);
+ else if(id==='aes'){try{const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']),iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode($('at').value));const p=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,c);$('ao').textContent=`Ключ: ${hex(await crypto.subtle.exportKey('raw',key))}\nIV: ${hex(iv)}\nШифртекст: ${hex(c)}\nРасшифровано: ${new TextDecoder().decode(p)}`}catch(e){$('ao').textContent='Web Crypto недоступен. Откройте приложение по https-ссылке.'}}
+ else if(id==='sha'){try{$('ho').textContent=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('ht').value)))}catch(e){$('ho').textContent='Web Crypto недоступен. Откройте приложение по https-ссылке.'}}
+ else if(id==='rsa')$('ro').textContent=rsa();
+ else if(id==='dh'){const a=+$('a').value,c=+$('b').value;if(!(Number.isInteger(a)&&a>0&&Number.isInteger(c)&&c>0)){$('do').textContent='Введите целые положительные числа';return}const A=modpow(5,a,23),B=modpow(5,c,23);$('do').textContent=`Алиса отправляет A = 5^${a} mod 23 = ${A}\nБоб отправляет B = 5^${c} mod 23 = ${B}\n\nКлюч Алисы: B^a mod 23 = ${modpow(B,a,23)}\nКлюч Боба: A^b mod 23 = ${modpow(A,c,23)}`}
+ else if(x.a!==undefined&&!done){done=true;const [,o,r,w]=Q[qi],ok=+x.a===r;if(ok)score++;b.classList.add(ok?'ok':'no');document.querySelectorAll('.opt')[r].classList.add('ok');$('why').innerHTML=`<p><b>${ok?'Верно.':'Неверно.'}</b> ${w}</p><button class="go" id="next">Дальше</button>`}
+ else if(id==='next'){qi++;done=false;draw()}
+ else if(id==='again'){qi=0;score=0;done=false;draw()}
+});
+draw();
+</script>
+</body>
+</html>

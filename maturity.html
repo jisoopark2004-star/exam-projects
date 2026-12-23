@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оценка зрелости управления данными</title>
+<meta name="claude:search" content="Приложение для самооценки зрелости управления данными предприятия: анкета по восьми областям, расчёт уровня от 1 до 5, радарная диаграмма и дорожная карта развития.">
+<style>
+/* layout: одна колонка: анкета -> результаты -> дорожная карта */
+:root{--bg:#f1f3f8;--card:#fff;--fg:#172036;--mut:#59627a;--line:#d3d9e6;--acc:#2f55c8;--on:#fff;--low:#b23b31;--mid:#94660a;--hi:#1d7a4f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e121c;--card:#171d2b;--fg:#e5e9f4;--mut:#9aa4bd;--line:#2c3448;--acc:#8aa6ff;--on:#0b1330;--low:#ff8c80;--mid:#eab54a;--hi:#5fd39c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e121c;--card:#171d2b;--fg:#e5e9f4;--mut:#9aa4bd;--line:#2c3448;--acc:#8aa6ff;--on:#0b1330;--low:#ff8c80;--mid:#eab54a;--hi:#5fd39c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,sans-serif;padding:16px;max-width:720px;margin-inline:auto}
+h1{font-size:1.5rem;line-height:1.2;margin:4px 0}h2{font-size:1.2rem;margin:20px 0 8px}h3{font-size:1.02rem;margin:0 0 6px}
+.mut{color:var(--mut);font-size:.9rem}
+nav,.row{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 12px}
+input,select,textarea{width:100%;margin:4px 0 8px;font-size:16px}
+button{cursor:pointer}button.on,button.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;min-width:0}
+.big{font-size:2.6rem;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.l{color:var(--low);font-weight:600}.m{color:var(--mid);font-weight:600}.h{color:var(--hi);font-weight:600}
+svg{width:100%;height:auto;display:block}
+:root{color-scheme:light dark}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<h1>Оценка зрелости управления данными</h1>
+<div class="mut">Мини-проект по дисциплине «Управление данными и информацией»<br>Хасанова Д. Ю., Мамашаева А. · ИС / ВТиПО 23-2р · 2026</div>
+<nav id="nav"></nav>
+<main id="v"></main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// [область, краткое имя, вес, вопросы, шаги перехода с уровней 1,2,3,4]
+const M=[
+['Руководство данными (Data Governance)','Governance',.20,['Утверждены ли политики и стандарты управления данными?','Назначены ли роли Data Owner и Data Steward?','Работает ли комитет или руководитель (CDO), принимающий решения по данным?'],['Назначить ответственных за ключевые наборы данных','Утвердить политику данных и матрицу RACI','Ввести KPI по управлению данными и регулярный комитет','Ежегодно пересматривать политики по результатам KPI']],
+['Качество данных','Качество',.18,['Определены ли метрики качества (полнота, точность, уникальность)?','Проверяется ли качество данных регулярно и автоматически?','Есть ли процесс исправления ошибок и анализа их причин?'],['Составить список критичных данных и проверить их вручную','Ввести метрики и правила качества','Автоматизировать проверки и панель мониторинга','Предотвращать ошибки на этапе ввода данных']],
+['Архитектура и моделирование','Архитектура',.12,['Есть ли актуальные модели данных (концептуальная, логическая, физическая)?','Описаны ли потоки данных между системами?','Согласуются ли новые системы с архитектурой данных?'],['Описать основные системы и сущности','Построить корпоративную модель данных','Сделать проверку архитектуры обязательной для проектов','Оптимизировать архитектуру по метрикам использования']],
+['Метаданные и каталог','Метаданные',.10,['Есть ли каталог наборов данных с описаниями и владельцами?','Ведётся ли бизнес-глоссарий с едиными терминами?','Можно ли проследить происхождение данных (Data Lineage)?'],['Составить реестр наборов данных','Запустить каталог и бизнес-глоссарий','Автоматически собирать метаданные и lineage','Использовать метаданные для автоматизации правил']],
+['Безопасность данных','Безопасность',.18,['Классифицированы ли данные по уровню конфиденциальности?','Разграничен ли доступ по ролям и ведётся ли журнал действий?','Шифруются ли чувствительные данные и проверяются ли резервные копии?'],['Классифицировать данные и ограничить доступ','Ввести ролевой доступ и журналирование','Регулярно проводить аудит доступа и тесты восстановления','Автоматически обнаруживать аномалии']],
+['Интеграция и хранение','Интеграция',.08,['Автоматизирован ли обмен данными между системами (ETL, API)?','Есть ли единое хранилище для отчётности?','Определены ли сроки хранения, архивирования и удаления данных?'],['Убрать ручной перенос в самых частых процессах','Создать хранилище данных и стандартные ETL','Мониторить конвейеры и управлять жизненным циклом','Перейти к гибкой интеграции (Data Fabric)']],
+['Основные и справочные данные (MDM)','MDM',.06,['Есть ли единые справочники клиентов, товаров, сотрудников?','Устраняются ли дубликаты записей?','Управляются ли изменения и версии справочников?'],['Определить главные справочники и их владельцев','Ввести правила очистки и устранения дубликатов','Создать «золотую запись» в MDM-системе','Синхронизировать MDM со всеми системами в реальном времени']],
+['Аналитика и дата-культура','Аналитика',.08,['Используются ли отчёты и дашборды при принятии решений?','Обучают ли сотрудников работе с данными?','Доступны ли нужные данные сотрудникам самостоятельно (self-service BI)?'],['Стандартизировать основные отчёты','Внедрить BI и обучить сотрудников','Развить self-service аналитику','Применять прогнозные модели и ИИ']]];
+const SCALE=['1 — отсутствует, от случая к случаю','2 — выполняется в отдельных отделах','3 — описано и внедрено в компании','4 — измеряется по показателям','5 — постоянно улучшается'];
+const LV=['','Начальный (Performed)','Управляемый (Managed)','Определённый (Defined)','Измеряемый (Measured)','Оптимизируемый (Optimized)'];
+const KEY='dm-maturity-v1';
+let S={org:'',ans:M.map(m=>m[3].map(()=>0)),target:4,hist:[]},demo=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.ans&&s.ans.length===M.length)S=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let tab='Анкета';
+const done=()=>S.ans.flat().filter(x=>x).length, total=M.reduce((s,m)=>s+m[3].length,0);
+const scores=()=>S.ans.map(a=>a.reduce((x,y)=>x+y,0)/a.length);
+const overall=()=>scores().reduce((s,v,i)=>s+v*M[i][2],0);
+const level=v=>Math.min(5,Math.max(1,Math.floor(v+1e-9)));
+const cls=v=>v<2.5?'l':v<3.5?'m':'h';
+
+function form(){return `<p class="mut">Ответьте на ${total} вопросов по шкале от 1 до 5.</p>
+<label>Название предприятия<input id="org" value="${esc(S.org)}" placeholder="Например, ТОО «Пример»"></label>
+<label>Целевой уровень<select id="target">${[2,3,4,5].map(n=>`<option value="${n}" ${n===S.target?'selected':''}>${n} — ${LV[n]}</option>`).join('')}</select></label>
+<div class="row"><button id="demo">Заполнить демо-данными</button><button id="clear">Очистить ответы</button></div>
+${M.map((m,i)=>`<div class="card"><h3>${m[0]}</h3><div class="mut">Вес области: ${Math.round(m[2]*100)}%</div>${m[3].map((q,j)=>`<label>${q}<select data-i="${i}" data-j="${j}"><option value="0">Выберите ответ</option>${SCALE.map((s,k)=>`<option value="${k+1}" ${S.ans[i][j]===k+1?'selected':''}>${s}</option>`).join('')}</select></label>`).join('')}</div>`).join('')}
+<div class="mut" id="prog">Отвечено: ${done()} из ${total}</div><button class="go" id="calc">Рассчитать уровень</button><p class="l" id="err"></p>`}
+
+function radar(sc){const n=M.length,c=[210,170],R=110,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [c[0]+Math.cos(a)*R*v/5,c[1]+Math.sin(a)*R*v/5]},poly=f=>M.map((_,i)=>pt(i,f(i)).join(',')).join(' ');
+return `<svg viewBox="0 0 420 340" role="img" aria-label="Радарная диаграмма зрелости">${[1,2,3,4,5].map(l=>`<polygon points="${poly(()=>l)}" fill="none" stroke="var(--line)"/>`).join('')}${M.map((m,i)=>{const [x,y]=pt(i,6.1),a=pt(i,5);return `<line x1="${c[0]}" y1="${c[1]}" x2="${a[0]}" y2="${a[1]}" stroke="var(--line)"/><text x="${x}" y="${y+4}" font-size="12" fill="var(--fg)" text-anchor="${x<c[0]-5?'end':x>c[0]+5?'start':'middle'}">${m[1]}</text>`}).join('')}<polygon points="${poly(()=>S.target)}" fill="none" stroke="var(--mid)" stroke-width="2" stroke-dasharray="6 4"/><polygon points="${poly(i=>sc[i])}" fill="var(--acc)" fill-opacity=".25" stroke="var(--acc)" stroke-width="2"/></svg><div class="mut">Сплошная линия — текущий уровень, пунктир — целевой.</div>`}
+
+function need(){return `<div class="card">Сначала ответьте на все вопросы: ${done()} из ${total}. Для быстрого показа нажмите «Заполнить демо-данными» на вкладке «Анкета».</div>`}
+function results(){if(done()<total)return need();const sc=scores(),o=overall(),L=level(o);
+return `${demo?'<p class="m">Показаны демонстрационные данные.</p>':''}<div class="card"><div class="mut">${esc(S.org||'Предприятие')}</div><div class="big">${o.toFixed(2)} / 5</div><h3>Уровень ${L}: ${LV[L]}</h3></div>
+<div class="card">${radar(sc)}</div>
+<div class="card scroll"><table><tr><th>Область</th><th>Балл</th><th>Вес</th><th>Разрыв до цели</th></tr>${M.map((m,i)=>`<tr><td>${m[0]}</td><td class="${cls(sc[i])}">${sc[i].toFixed(2)}</td><td>${Math.round(m[2]*100)}%</td><td>${Math.max(0,S.target-sc[i]).toFixed(2)}</td></tr>`).join('')}</table></div>
+${S.hist.length?`<div class="card scroll"><h3>История оценок</h3><table><tr><th>Дата</th><th>Предприятие</th><th>Итог</th></tr>${S.hist.slice(-8).reverse().map(h=>`<tr><td>${h.d}</td><td>${esc(h.o||'—')}</td><td>${h.v}</td></tr>`).join('')}</table></div>`:''}`}
+
+// приоритет = разрыв до цели × вес области
+function plan(){const sc=scores();const items=M.map((m,i)=>({m,v:sc[i],gap:S.target-sc[i],p:(S.target-sc[i])*m[2]})).filter(x=>x.gap>0).sort((a,b)=>b.p-a.p);
+const phases=[['Этап 1: 0–3 месяца',items.slice(0,3)],['Этап 2: 3–9 месяцев',items.slice(3,6)],['Этап 3: 9–18 месяцев',items.slice(6)]];
+return phases.filter(p=>p[1].length).map(([t,list])=>({t,list:list.map(x=>{const from=level(x.v),steps=x.m[4].slice(from-1,Math.max(from,S.target-1));return {name:x.m[0],v:x.v,steps}})}))}
+function road(){if(done()<total)return need();const p=plan();if(!p.length)return '<div class="card">Целевой уровень достигнут во всех областях. Поддерживайте показатели и повторяйте оценку раз в год.</div>';
+return `<p class="mut">Порядок определяется приоритетом: (целевой уровень − текущий балл) × вес области.</p>${p.map(f=>`<h2>${f.t}</h2>${f.list.map(x=>`<div class="card"><h3>${x.name}</h3><div class="mut">Сейчас ${x.v.toFixed(2)}, цель ${S.target}</div><ul>${x.steps.map(s=>`<li>${s}</li>`).join('')}</ul></div>`).join('')}`).join('')}
+<button class="go" id="copy">Скопировать отчёт</button><textarea id="rep" rows="8" hidden></textarea><p class="mut" id="msg"></p>`}
+function report(){const sc=scores(),o=overall();return `ОТЧЁТ ОБ ОЦЕНКЕ ЗРЕЛОСТИ УПРАВЛЕНИЯ ДАННЫМИ\nПредприятие: ${S.org||'—'}\nДата: ${new Date().toLocaleDateString('ru-RU')}\nИтоговый балл: ${o.toFixed(2)} из 5, уровень ${level(o)} — ${LV[level(o)]}\nЦелевой уровень: ${S.target}\n\n`+M.map((m,i)=>`${m[0]}: ${sc[i].toFixed(2)}`).join('\n')+'\n\nДОРОЖНАЯ КАРТА\n'+plan().map(f=>`\n${f.t}\n`+f.list.map(x=>`• ${x.name}: ${x.steps.join('; ')}`).join('\n')).join('\n')}
+
+function about(){return `<div class="card"><h3>Модель</h3><p>Адаптированная модель: области взяты по DAMA-DMBOK, пять уровней — по модели CMMI Data Management Maturity (DMM). Восемь областей, веса и вопросы определены авторами проекта.</p></div>
+<div class="card"><h3>Расчёт</h3><p>Балл области = среднее по трём вопросам.</p><p>Итог = Σ (балл области × вес). Сумма весов равна 100%.</p><p>Уровень = целая часть итога. Следующий уровень присваивается только после его достижения.</p></div>
+<div class="card scroll"><h3>Уровни</h3><table>${[1,2,3,4,5].map(n=>`<tr><td>${n}</td><td>${LV[n]}</td><td>${SCALE[n-1].slice(4)}</td></tr>`).join('')}</table></div>`}
+
+const TABS={'Анкета':form,'Результаты':results,'Дорожная карта':road,'Методика':about};
+function draw(){$('nav').innerHTML=Object.keys(TABS).map(n=>`<button data-t="${n}" class="${n===tab?'on':''}">${n}</button>`).join('');$('v').innerHTML=TABS[tab]()}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.i!==undefined){S.ans[t.dataset.i][t.dataset.j]=+t.value;demo=false;$('prog').textContent=`Отвечено: ${done()} из ${total}`;save()}else if(t.id==='target'){S.target=+t.value;save()}});
+document.addEventListener('input',e=>{if(e.target.id==='org'){S.org=e.target.value;save()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.t){tab=b.dataset.t;draw()}
+else if(b.id==='demo'){S.org=S.org||'ТОО «DemoRetail» (пример)';S.ans=[[2,2,1],[2,2,3],[3,2,2],[1,2,1],[3,4,3],[3,3,2],[2,1,2],[3,2,2]];demo=true;save();draw()}
+else if(b.id==='clear'){S.ans=M.map(m=>m[3].map(()=>0));demo=false;save();draw()}
+else if(b.id==='calc'){if(done()<total){$('err').textContent=`Ответьте ещё на ${total-done()} вопр.`;return}S.hist.push({d:new Date().toLocaleDateString('ru-RU'),o:S.org,v:overall().toFixed(2)});save();tab='Результаты';draw();scrollTo(0,0)}
+else if(b.id==='copy'){const r=report(),show=()=>{const a=$('rep');a.hidden=false;a.value=r;a.select();$('msg').textContent='Выделите и скопируйте текст вручную.'};try{navigator.clipboard.writeText(r).then(()=>$('msg').textContent='Отчёт скопирован.',show)}catch(x){show()}}
+});
+draw();
+</script>
+</body>
+</html>
