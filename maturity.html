@@ -7,9 +7,9 @@
 <meta name="claude:search" content="Приложение для самооценки зрелости управления данными предприятия: анкета по восьми областям, расчёт уровня от 1 до 5, радарная диаграмма и дорожная карта развития.">
 <style>
 /* layout: одна колонка: анкета -> результаты -> дорожная карта */
-:root{--bg:#f1f3f8;--card:#fff;--fg:#172036;--mut:#59627a;--line:#d3d9e6;--acc:#2f55c8;--on:#fff;--low:#b23b31;--mid:#94660a;--hi:#1d7a4f}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e121c;--card:#171d2b;--fg:#e5e9f4;--mut:#9aa4bd;--line:#2c3448;--acc:#8aa6ff;--on:#0b1330;--low:#ff8c80;--mid:#eab54a;--hi:#5fd39c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e121c;--card:#171d2b;--fg:#e5e9f4;--mut:#9aa4bd;--line:#2c3448;--acc:#8aa6ff;--on:#0b1330;--low:#ff8c80;--mid:#eab54a;--hi:#5fd39c;color-scheme:dark}
+:root{--bg:#fdeef5;--card:#fff;--fg:#3a1028;--mut:#80536c;--line:#f3c4da;--acc:#c2185b;--on:#fff;--low:#b23b31;--mid:#8a5c08;--hi:#1d7a4f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f0f18;--card:#2d1722;--fg:#ffe8f2;--mut:#d09ab5;--line:#56293f;--acc:#ff7eb6;--on:#3a0820;--low:#ff9a80;--mid:#eab54a;--hi:#5fd39c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1f0f18;--card:#2d1722;--fg:#ffe8f2;--mut:#d09ab5;--line:#56293f;--acc:#ff7eb6;--on:#3a0820;--low:#ff9a80;--mid:#eab54a;--hi:#5fd39c;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,sans-serif;padding:16px;max-width:720px;margin-inline:auto}
 h1{font-size:1.5rem;line-height:1.2;margin:4px 0}h2{font-size:1.2rem;margin:20px 0 8px}h3{font-size:1.02rem;margin:0 0 6px}
@@ -29,7 +29,7 @@ svg{width:100%;height:auto;display:block}
 <body>
 
 <h1>Оценка зрелости управления данными</h1>
-<div class="mut">Мини-проект по дисциплине «Управление данными и информацией»<br>Хасанова Д. Ю., Мамашаева А. · ИС / ВТиПО 23-2р · 2026</div>
+<div class="mut">Мини-проект по дисциплине «Управление данными и информацией»<br>Хасанова Д. Ю. · ИС-23-2р · 2026</div>
 <nav id="nav"></nav>
 <main id="v"></main>
 
@@ -85,7 +85,7 @@ return `<p class="mut">Порядок определяется приорите�
 <button class="go" id="copy">Скопировать отчёт</button><textarea id="rep" rows="8" hidden></textarea><p class="mut" id="msg"></p>`}
 function report(){const sc=scores(),o=overall();return `ОТЧЁТ ОБ ОЦЕНКЕ ЗРЕЛОСТИ УПРАВЛЕНИЯ ДАННЫМИ\nПредприятие: ${S.org||'—'}\nДата: ${new Date().toLocaleDateString('ru-RU')}\nИтоговый балл: ${o.toFixed(2)} из 5, уровень ${level(o)} — ${LV[level(o)]}\nЦелевой уровень: ${S.target}\n\n`+M.map((m,i)=>`${m[0]}: ${sc[i].toFixed(2)}`).join('\n')+'\n\nДОРОЖНАЯ КАРТА\n'+plan().map(f=>`\n${f.t}\n`+f.list.map(x=>`• ${x.name}: ${x.steps.join('; ')}`).join('\n')).join('\n')}
 
-function about(){return `<div class="card"><h3>Модель</h3><p>Адаптированная модель: области взяты по DAMA-DMBOK, пять уровней — по модели CMMI Data Management Maturity (DMM). Восемь областей, веса и вопросы определены авторами проекта.</p></div>
+function about(){return `<div class="card"><h3>Модель</h3><p>Адаптированная модель: области взяты по DAMA-DMBOK, пять уровней — по модели CMMI Data Management Maturity (DMM). Восемь областей, веса и вопросы определены автором проекта.</p></div>
 <div class="card"><h3>Расчёт</h3><p>Балл области = среднее по трём вопросам.</p><p>Итог = Σ (балл области × вес). Сумма весов равна 100%.</p><p>Уровень = целая часть итога. Следующий уровень присваивается только после его достижения.</p></div>
 <div class="card scroll"><h3>Уровни</h3><table>${[1,2,3,4,5].map(n=>`<tr><td>${n}</td><td>${LV[n]}</td><td>${SCALE[n-1].slice(4)}</td></tr>`).join('')}</table></div>`}
 
