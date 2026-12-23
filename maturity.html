@@ -29,7 +29,7 @@ svg{width:100%;height:auto;display:block}
 <body>
 
 <h1>Оценка зрелости управления данными</h1>
-<div class="mut">Мини-проект по дисциплине «Управление данными и информацией»<br>Хасанова Д. Ю. · ИС-23-2р · 2026</div>
+<div class="mut">Мини-проект по дисциплине «Управление данными и информацией»<br>Хасанова Д. Ю., Мамашаева Анеля · ИС-23-2р · 2026</div>
 <nav id="nav"></nav>
 <main id="v"></main>
 
@@ -85,7 +85,7 @@ return `<p class="mut">Порядок определяется приорите�
 <button class="go" id="copy">Скопировать отчёт</button><textarea id="rep" rows="8" hidden></textarea><p class="mut" id="msg"></p>`}
 function report(){const sc=scores(),o=overall();return `ОТЧЁТ ОБ ОЦЕНКЕ ЗРЕЛОСТИ УПРАВЛЕНИЯ ДАННЫМИ\nПредприятие: ${S.org||'—'}\nДата: ${new Date().toLocaleDateString('ru-RU')}\nИтоговый балл: ${o.toFixed(2)} из 5, уровень ${level(o)} — ${LV[level(o)]}\nЦелевой уровень: ${S.target}\n\n`+M.map((m,i)=>`${m[0]}: ${sc[i].toFixed(2)}`).join('\n')+'\n\nДОРОЖНАЯ КАРТА\n'+plan().map(f=>`\n${f.t}\n`+f.list.map(x=>`• ${x.name}: ${x.steps.join('; ')}`).join('\n')).join('\n')}
 
-function about(){return `<div class="card"><h3>Модель</h3><p>Адаптированная модель: области взяты по DAMA-DMBOK, пять уровней — по модели CMMI Data Management Maturity (DMM). Восемь областей, веса и вопросы определены автором проекта.</p></div>
+function about(){return `<div class="card"><h3>Модель</h3><p>Адаптированная модель: области взяты по DAMA-DMBOK, пять уровней — по модели CMMI Data Management Maturity (DMM). Восемь областей, веса и вопросы определены авторами проекта.</p></div>
 <div class="card"><h3>Расчёт</h3><p>Балл области = среднее по трём вопросам.</p><p>Итог = Σ (балл области × вес). Сумма весов равна 100%.</p><p>Уровень = целая часть итога. Следующий уровень присваивается только после его достижения.</p></div>
 <div class="card scroll"><h3>Уровни</h3><table>${[1,2,3,4,5].map(n=>`<tr><td>${n}</td><td>${LV[n]}</td><td>${SCALE[n-1].slice(4)}</td></tr>`).join('')}</table></div>`}
 
